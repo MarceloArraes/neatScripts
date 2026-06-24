@@ -38,6 +38,8 @@
 
     .tab-content { display: none; }
     .tab-content.active { display: block; }
+    .fc-content { display: none; }
+    .fc-content.active { display: block; }
 
     .badge { display: inline-block; background: var(--accent-light); color: var(--accent);
       font-size: 0.75rem; font-weight: 600; padding: 0.2em 0.6em; border-radius: 4px; margin-left: 0.4rem; }
@@ -150,12 +152,15 @@
   <div class="container">
     <header>
       <h1>📄 PDF Tools</h1>
-      <p>Convert markdown to PDF & merge PDFs</p>
+      <p>Convert markdown to PDF, merge PDFs, and read articles</p>
     </header>
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="convert">📝 Convert</button>
       <button class="tab-btn" data-tab="merge">🔗 Merge</button>
+      <button class="tab-btn" data-tab="tomarkdown">⬇ To Markdown</button>
+      <button class="tab-btn" data-tab="reader">📖 Reader</button>
+      <button class="tab-btn" data-tab="firecrawl">🔥 Firecrawl</button>
     </div>
 
     <div class="error" id="error"></div>
@@ -269,7 +274,317 @@ Insert images by filename — upload them below!</textarea>
       </div>
     </div>
 
+    <!-- ==================== TO MARKDOWN TAB ==================== -->
+    <div class="tab-content" id="tab-tomarkdown">
+      <form id="toMdForm" class="card" enctype="multipart/form-data">
+        <div class="form-group">
+          <label>Upload Document to Convert</label>
+          <div class="file-upload">
+            <input type="file" id="toMdFile" name="toMdFile" accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.xls,.html,.htm,.csv,.json,.xml,.txt,.md,.markdown,.epub,.rtf,.odt,.ods,.odp,.jpg,.jpeg,.png,.gif,.webp,.bmp,.wav,.mp3,.ogg,.m4a,.flac">
+            <div class="file-label" id="toMdFileLabel">
+              <span>📂</span> <span>Click or drag any document</span>
+            </div>
+          </div>
+          <p class="quick-tip">
+            Supports: PDF, Word, PowerPoint, Excel, HTML, EPUB, images, audio, and more.
+          </p>
+        </div>
+
+        <button type="submit" class="btn" id="toMdBtn">
+          <span class="btn-text">⬇ Convert to Markdown</span>
+          <span class="spinner"></span>
+        </button>
+      </form>
+
+      <div class="result card" id="resultToMd" style="text-align:left">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem">
+          <span style="font-weight:700; color:var(--success)">✅ Converted</span>
+          <div style="display:flex; gap:0.5rem">
+            <button class="btn" id="copyMdBtn" style="width:auto; padding:0.4rem 0.8rem; font-size:0.8rem">📋 Copy</button>
+            <a href="#" id="toMdDownloadLink" download class="btn" style="width:auto; padding:0.4rem 0.8rem; font-size:0.8rem">⬇ Download</a>
+          </div>
+        </div>
+        <pre id="markdownOutput" style="
+          background: var(--bg); border: 1px solid var(--border);
+          border-radius: var(--radius); padding: 1rem;
+          font-family: 'Fira Code', 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+          font-size: 0.85rem; line-height: 1.6; color: var(--text);
+          max-height: 500px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+        "></pre>
+        <p class="quick-tip" id="toMdStats" style="margin-top:0.5rem"></p>
+      </div>
+    </div>
+
     <footer></footer>
+  </div>
+
+  <!-- ==================== READER TAB ==================== -->
+  <div class="tab-content" id="tab-reader">
+    <form id="readerForm" class="card">
+      <div class="form-group">
+        <label for="readerUrl">Article URL</label>
+        <input type="text" id="readerUrl" name="url"
+               placeholder="https://example.com/article"
+               autocomplete="url">
+        <p class="quick-tip">
+          Paste any article URL — Ladder will fetch and clean it for reading.
+        </p>
+      </div>
+
+      <button type="submit" class="btn" id="readerBtn">
+        <span class="btn-text">📖 Read Article</span>
+        <span class="spinner"></span>
+      </button>
+    </form>
+
+    <div class="result" id="readerResult" style="display:none">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.5rem">
+        <span style="font-weight:700; color:var(--success)">✅ Fetched</span>
+        <span style="color:var(--text-muted); font-size:0.8rem" id="readerTitle"></span>
+      </div>
+      <div id="readerFrameContainer" style="
+        background: #fff; border: 1px solid var(--border);
+        border-radius: var(--radius); overflow: hidden;
+      ">
+        <iframe id="readerFrame"
+          sandbox="allow-same-origin"
+          style="width:100%; height:70vh; border:none;"
+          title="Article content"></iframe>
+      </div>
+      <p class="quick-tip" style="margin-top:0.5rem">
+        Content fetched via <a href="https://github.com/everywall/ladder" target="_blank" rel="noopener">Ladder</a> proxy
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== FIRECRAWL TAB ==================== -->
+  <div class="tab-content" id="tab-firecrawl">
+    <!-- Firecrawl subtabs -->
+    <div class="tabs" style="margin-bottom:1rem">
+      <button class="tab-btn active fc-subtab" data-fc="scrape">📥 Scrape</button>
+      <button class="tab-btn fc-subtab" data-fc="search">🔍 Search</button>
+      <button class="tab-btn fc-subtab" data-fc="map">🗺 Map</button>
+      <button class="tab-btn fc-subtab" data-fc="library">📚 Library</button>
+    </div>
+
+    <!-- ===== SCRAPE SUBTAB ===== -->
+    <div class="fc-content active" id="fc-scrape">
+      <form id="fcScrapeForm" class="card">
+        <div class="form-group">
+          <label for="fcScrapeUrl">URL to Scrape</label>
+          <input type="text" id="fcScrapeUrl" placeholder="https://example.com/article" autocomplete="url">
+        </div>
+        <div class="form-group" style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <label style="width:100%">Output Formats</label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" name="fcFormats" value="markdown" checked> Markdown
+          </label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" name="fcFormats" value="html"> HTML
+          </label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" name="fcFormats" value="screenshot"> Screenshot
+          </label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" name="fcFormats" value="summary"> Summary
+          </label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" name="fcFormats" value="links"> Links
+          </label>
+        </div>
+        <div class="form-group" style="display:flex;gap:1rem;flex-wrap:wrap">
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" id="fcOnlyMain" checked> Main content only
+          </label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" id="fcCleanContent"> LLM clean
+          </label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" id="fcMobile"> Mobile
+          </label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" id="fcBlockAds" checked> Block ads
+          </label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" id="fcRedactPII"> Redact PII
+          </label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" id="fcAutoSave" checked> Auto-save
+          </label>
+        </div>
+        <details style="margin-bottom:1rem">
+          <summary style="cursor:pointer;color:var(--text-muted);font-size:0.85rem;font-weight:600">⚙ Advanced Options</summary>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-top:0.8rem">
+            <div class="form-group" style="margin-bottom:0">
+              <label for="fcWaitFor">Wait (ms)</label>
+              <input type="number" id="fcWaitFor" placeholder="0" min="0" max="30000" style="width:100%">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label for="fcTimeout">Timeout (s)</label>
+              <input type="number" id="fcTimeout" placeholder="60" min="1" max="300" style="width:100%">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label for="fcProxy">Proxy tier</label>
+              <select id="fcProxy">
+                <option value="auto" selected>Auto</option>
+                <option value="basic">Basic (fast)</option>
+                <option value="enhanced">Enhanced (anti-bot)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label for="fcCountry">Country</label>
+              <input type="text" id="fcCountry" placeholder="US" maxlength="2" style="width:100%">
+            </div>
+            <div class="form-group" style="margin-bottom:0;grid-column:1/-1">
+              <label for="fcIncludeTags">Include tags (comma-separated)</label>
+              <input type="text" id="fcIncludeTags" placeholder="article, main" style="width:100%">
+            </div>
+            <div class="form-group" style="margin-bottom:0;grid-column:1/-1">
+              <label for="fcExcludeTags">Exclude tags</label>
+              <input type="text" id="fcExcludeTags" placeholder="nav, footer, script" style="width:100%">
+            </div>
+          </div>
+        </details>
+        <button type="submit" class="btn fc-btn" id="fcScrapeBtn">
+          <span class="btn-text">📥 Scrape & Save</span><span class="spinner"></span>
+        </button>
+      </form>
+      <div class="result card" id="fcScrapeResult" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem">
+          <strong style="color:var(--success)" id="fcScrapeTitle">✅ Scraped</strong>
+          <span style="font-size:0.8rem;color:var(--text-muted)" id="fcScrapeMeta"></span>
+        </div>
+        <pre id="fcScrapeMd" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;font-family:monospace;font-size:0.85rem;line-height:1.6;color:var(--text);max-height:400px;overflow:auto;white-space:pre-wrap;word-break:break-word"></pre>
+      </div>
+    </div>
+
+    <!-- ===== SEARCH SUBTAB ===== -->
+    <div class="fc-content" id="fc-search">
+      <form id="fcSearchForm" class="card">
+        <div class="form-group">
+          <label for="fcSearchQuery">Search Query</label>
+          <input type="text" id="fcSearchQuery" placeholder='"machine learning" site:arxiv.org' autocomplete="off">
+          <p class="quick-tip">Supports operators: <code>"phrase"</code> <code>-exclude</code> <code>site:</code> <code>filetype:pdf</code> <code>intitle:</code></p>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:0.8rem">
+          <div class="form-group" style="margin-bottom:0">
+            <label for="fcSearchLimit">Results</label>
+            <input type="number" id="fcSearchLimit" value="5" min="1" max="100" style="width:100%">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label for="fcSearchCountry">Country</label>
+            <input type="text" id="fcSearchCountry" placeholder="US" maxlength="2" style="width:100%">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label for="fcSearchTime">Time filter</label>
+            <select id="fcSearchTime">
+              <option value="">Any time</option>
+              <option value="qdr:h">Past hour</option>
+              <option value="qdr:d">Past day</option>
+              <option value="qdr:w">Past week</option>
+              <option value="qdr:m">Past month</option>
+              <option value="qdr:y">Past year</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Sources</label>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;padding-top:0.3rem">
+              <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+                <input type="checkbox" name="fcSources" value="web" checked> Web
+              </label>
+              <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+                <input type="checkbox" name="fcSources" value="news"> News
+              </label>
+              <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+                <input type="checkbox" name="fcSources" value="images"> Images
+              </label>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:1rem;margin-bottom:0.8rem;flex-wrap:wrap">
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" id="fcSearchScrape" checked> Auto-scrape results
+          </label>
+          <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer">
+            <input type="checkbox" id="fcSearchSave" checked> Auto-save to library
+          </label>
+        </div>
+        <div class="form-group" style="margin-bottom:0.8rem">
+          <label for="fcSearchDomains">Include domains</label>
+          <input type="text" id="fcSearchDomains" placeholder="github.com,arxiv.org" style="width:100%">
+        </div>
+        <button type="submit" class="btn fc-btn" id="fcSearchBtn">
+          <span class="btn-text">🔍 Search</span><span class="spinner"></span>
+        </button>
+      </form>
+      <div class="result card" id="fcSearchResults" style="display:none">
+        <strong style="color:var(--success)">Results</strong>
+        <div id="fcSearchList" style="margin-top:0.5rem"></div>
+      </div>
+    </div>
+
+    <!-- ===== MAP SUBTAB ===== -->
+    <div class="fc-content" id="fc-map">
+      <form id="fcMapForm" class="card">
+        <div class="form-group">
+          <label for="fcMapUrl">Website URL</label>
+          <input type="text" id="fcMapUrl" placeholder="https://example.com" autocomplete="url">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:0.8rem">
+          <div class="form-group" style="margin-bottom:0">
+            <label for="fcMapSearch">Search term (optional)</label>
+            <input type="text" id="fcMapSearch" placeholder="blog" style="width:100%">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label for="fcMapSitemap">Sitemap mode</label>
+            <select id="fcMapSitemap">
+              <option value="include" selected>Include sitemap</option>
+              <option value="only">Only sitemap</option>
+              <option value="skip">Skip sitemap</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label for="fcMapLimit">Max URLs</label>
+            <input type="number" id="fcMapLimit" value="100" min="1" max="5000" style="width:100%">
+          </div>
+          <div class="form-group" style="margin-bottom:0;display:flex;align-items:flex-end">
+            <label style="font-weight:400;text-transform:none;display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer;padding-bottom:0.75rem">
+              <input type="checkbox" id="fcMapSubdomains" checked> Include subdomains
+            </label>
+          </div>
+        </div>
+        <button type="submit" class="btn fc-btn" id="fcMapBtn">
+          <span class="btn-text">🗺 Discover URLs</span><span class="spinner"></span>
+        </button>
+      </form>
+      <div class="result card" id="fcMapResults" style="display:none">
+        <strong style="color:var(--success)">Discovered URLs</strong>
+        <div id="fcMapList" style="margin-top:0.5rem;max-height:400px;overflow:auto"></div>
+      </div>
+    </div>
+
+    <!-- ===== LIBRARY SUBTAB ===== -->
+    <div class="fc-content" id="fc-library">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <span style="color:var(--text-muted);font-size:0.85rem" id="fcLibCount"></span>
+        <button class="btn" id="fcRefreshLib" style="width:auto;padding:0.4rem 1rem;font-size:0.85rem">🔄 Refresh</button>
+      </div>
+      <div id="fcLibList" class="card" style="padding:0;overflow:hidden"></div>
+    </div>
+
+    <!-- ===== ARTICLE READER (modal overlay) ===== -->
+    <div id="fcReader" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:100;padding:2rem;overflow:auto">
+      <button id="fcReaderClose" style="position:fixed;top:1rem;right:1rem;background:var(--danger);color:#fff;border:none;border-radius:50%;width:36px;height:36px;font-size:1.2rem;cursor:pointer;z-index:101">✕</button>
+      <div id="fcReaderContent" style="background:var(--surface);border-radius:var(--radius);padding:2rem;max-width:800px;margin:0 auto">
+        <h2 id="fcReaderTitle" style="color:#fff;margin-bottom:0.25rem"></h2>
+        <p style="color:var(--text-muted);font-size:0.8rem;margin-bottom:1rem" id="fcReaderMeta"></p>
+        <div style="display:flex;gap:0.5rem;margin-bottom:1rem">
+          <a href="#" id="fcReaderSource" class="btn" target="_blank" rel="noopener" style="width:auto;padding:0.4rem 1rem;font-size:0.85rem">🔗 Source</a>
+          <button id="fcReaderDelete" class="btn" style="width:auto;padding:0.4rem 1rem;font-size:0.85rem;background:var(--danger)">🗑 Delete</button>
+        </div>
+        <pre id="fcReaderMd" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;font-family:monospace;font-size:0.9rem;line-height:1.7;color:var(--text);white-space:pre-wrap;word-break:break-word;max-height:70vh;overflow:auto"></pre>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -550,6 +865,436 @@ Insert images by filename — upload them below!</textarea>
       } finally {
         mergeBtn.classList.remove('loading');
         mergeBtn.disabled = false;
+      }
+    });
+
+    // ==================== TO MARKDOWN TAB LOGIC ====================
+    const toMdFileInput = document.getElementById('toMdFile');
+    const toMdFileLabel = document.getElementById('toMdFileLabel');
+    const toMdBtn = document.getElementById('toMdBtn');
+    const resultToMd = document.getElementById('resultToMd');
+    const markdownOutput = document.getElementById('markdownOutput');
+    const toMdStats = document.getElementById('toMdStats');
+    const toMdDownloadLink = document.getElementById('toMdDownloadLink');
+    const copyMdBtn = document.getElementById('copyMdBtn');
+
+    toMdFileInput.addEventListener('change', () => {
+      if (toMdFileInput.files.length > 0) {
+        const f = toMdFileInput.files[0];
+        toMdFileLabel.querySelector('span:last-child').textContent = f.name;
+        toMdFileLabel.classList.add('has-files');
+      } else {
+        toMdFileLabel.querySelector('span:last-child').textContent = 'Click or drag any document';
+        toMdFileLabel.classList.remove('has-files');
+      }
+    });
+
+    copyMdBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(markdownOutput.textContent);
+        copyMdBtn.textContent = '✅ Copied!';
+        setTimeout(() => { copyMdBtn.textContent = '📋 Copy'; }, 2000);
+      } catch {
+        // Fallback: select and copy
+        const range = document.createRange();
+        range.selectNodeContents(markdownOutput);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.execCommand('copy');
+        copyMdBtn.textContent = '✅ Copied!';
+        setTimeout(() => { copyMdBtn.textContent = '📋 Copy'; }, 2000);
+      }
+    });
+
+    document.getElementById('toMdForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.classList.remove('show');
+      resultToMd.classList.remove('show');
+
+      const file = toMdFileInput.files[0];
+      if (!file) {
+        errorEl.textContent = 'Please select a document to convert.';
+        errorEl.classList.add('show');
+        return;
+      }
+
+      toMdBtn.classList.add('loading');
+      toMdBtn.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const response = await fetch('/to-markdown', { method: 'POST', body: formData });
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.error || `HTTP ${response.status}`);
+        }
+
+        const markdown = await response.text();
+        const blob = new Blob([markdown], { type: 'text/markdown' });
+        const url = URL.createObjectURL(blob);
+
+        markdownOutput.textContent = markdown;
+        toMdDownloadLink.href = url;
+        toMdDownloadLink.download = file.name.replace(/\.[^.]+$/, '') + '.md';
+
+        const lines = markdown.split('\n').length;
+        const chars = markdown.length;
+        toMdStats.textContent = `${lines} lines · ${chars.toLocaleString()} characters · ${file.name}`;
+
+        resultToMd.classList.add('show');
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.classList.add('show');
+      } finally {
+        toMdBtn.classList.remove('loading');
+        toMdBtn.disabled = false;
+      }
+    });
+    // ==================== READER TAB LOGIC ====================
+    const readerForm = document.getElementById('readerForm');
+    const readerUrlInput = document.getElementById('readerUrl');
+    const readerBtn = document.getElementById('readerBtn');
+    const readerResult = document.getElementById('readerResult');
+    const readerFrame = document.getElementById('readerFrame');
+    const readerTitle = document.getElementById('readerTitle');
+
+    // Helper: wrap fetched HTML in a reader-friendly dark page
+    function readerWrap(html, title) {
+      return `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${title}</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 18px; line-height: 1.8; color: #1a1a1a;
+    max-width: 680px; margin: 0 auto; padding: 2rem 1.5rem;
+    background: #fff;
+  }
+  img { max-width: 100%; height: auto; border-radius: 6px; }
+  pre { background: #f5f5f5; padding: 1rem; border-radius: 6px; overflow-x: auto; font-size: 14px; }
+  code { background: #f0f0f0; padding: 0.15em 0.4em; border-radius: 3px; font-size: 0.9em; }
+  blockquote { border-left: 3px solid #4a6fa5; margin-left: 0; padding-left: 1rem; color: #555; }
+  a { color: #4a6fa5; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #ddd; padding: 0.5rem; }
+  h1, h2, h3, h4 { color: #1a1b1e; margin-top: 1.5em; }
+  p { margin: 0 0 1em; }
+</style>
+<base target="_blank" rel="noopener">
+</head>
+<body>${html}</body>
+</html>`;
+    }
+
+    readerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.classList.remove('show');
+      readerResult.style.display = 'none';
+
+      const url = readerUrlInput.value.trim();
+      if (!url) {
+        errorEl.textContent = 'Please enter a URL.';
+        errorEl.classList.add('show');
+        return;
+      }
+
+      readerBtn.classList.add('loading');
+      readerBtn.disabled = true;
+
+      try {
+        const response = await fetch('/read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.error || `HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        const wrappedHtml = readerWrap(data.content, data.title);
+
+        readerFrame.srcdoc = wrappedHtml;
+        readerTitle.textContent = data.title;
+        readerResult.style.display = 'block';
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.classList.add('show');
+      } finally {
+        readerBtn.classList.remove('loading');
+        readerBtn.disabled = false;
+      }
+    });
+
+    // Allow pressing Enter in the URL field to trigger read
+    readerUrlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        readerForm.dispatchEvent(new Event('submit'));
+      }
+    });
+
+    // ==================== FIRECRAWL TAB LOGIC ====================
+
+    // Subtab switching
+    document.querySelectorAll('.fc-subtab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.fc-subtab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.fc-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('fc-' + btn.dataset.fc).classList.add('active');
+        if (btn.dataset.fc === 'library') loadLibrary();
+      });
+    });
+
+    // -- Helpers --
+    function fmtSize(b) {
+      if (!b || b < 1024) return (b||0) + ' B';
+      if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+      return (b/1048576).toFixed(1) + ' MB';
+    }
+
+    function fcSetLoading(btn, loading) {
+      if (loading) { btn.classList.add('loading'); btn.disabled = true; }
+      else { btn.classList.remove('loading'); btn.disabled = false; }
+    }
+
+    // -- Library --
+    async function loadLibrary() {
+      const list = document.getElementById('fcLibList');
+      const count = document.getElementById('fcLibCount');
+      try {
+        const r = await fetch('/firecrawl/saves');
+        const data = await r.json();
+        count.textContent = data.total + ' saved article(s)';
+        if (!data.saves || data.saves.length === 0) {
+          list.innerHTML = '<div style="padding:2rem;text-align:center;color:var(--text-muted)">No articles saved yet. Scrape or search something!</div>';
+          return;
+        }
+        list.innerHTML = data.saves.map(s => `
+          <div style="display:flex;align-items:center;gap:0.6rem;padding:0.65rem 1rem;border-bottom:1px solid var(--border);cursor:pointer"
+               onclick="openFcArticle(${s.id})"
+               onmouseover="this.style.background='var(--accent-light)'"
+               onmouseout="this.style.background=''">
+            <span style="font-size:1.1rem">📄</span>
+            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)">${escHtml(s.title)}</span>
+            <span style="font-size:0.75rem;color:var(--text-muted);min-width:3.5rem;text-align:right">${fmtSize(s.size_bytes)}</span>
+            <span style="font-size:0.7rem;background:var(--accent-light);color:var(--accent);padding:0.15em 0.5em;border-radius:3px">${s.source}</span>
+            <button class="btn" style="width:auto;padding:0.2rem 0.5rem;font-size:0.75rem;background:var(--danger)"
+              onclick="event.stopPropagation();deleteFcArticle(${s.id})">✕</button>
+          </div>
+        `).join('');
+      } catch (err) {
+        list.innerHTML = '<div style="padding:1rem;color:var(--danger)">Failed to load library: ' + err.message + '</div>';
+      }
+    }
+
+    function escHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s || '';
+      return d.innerHTML;
+    }
+
+    window.openFcArticle = async function(id) {
+      try {
+        const r = await fetch('/firecrawl/read/' + id);
+        if (!r.ok) throw new Error((await r.json()).error);
+        const d = await r.json();
+        document.getElementById('fcReaderTitle').textContent = d.title;
+        document.getElementById('fcReaderMeta').textContent =
+          d.url + ' · ' + fmtSize(d.size_bytes) + ' · ' + (d.created_at || '');
+        document.getElementById('fcReaderMd').textContent = d.markdown;
+        document.getElementById('fcReaderSource').href = d.url;
+        document.getElementById('fcReaderDelete').onclick = () => deleteFcArticle(id);
+        document.getElementById('fcReader').style.display = 'block';
+        document.body.style.overflow = 'hidden';
+      } catch (err) {
+        errorEl.textContent = err.message; errorEl.classList.add('show');
+      }
+    };
+
+    window.deleteFcArticle = async function(id) {
+      if (!confirm('Delete this saved article?')) return;
+      try {
+        const r = await fetch('/firecrawl/delete/' + id, { method: 'DELETE' });
+        if (!r.ok) throw new Error((await r.json()).error);
+        // Close reader if open
+        document.getElementById('fcReader').style.display = 'none';
+        document.body.style.overflow = '';
+        // Refresh library
+        await loadLibrary();
+      } catch (err) {
+        errorEl.textContent = err.message; errorEl.classList.add('show');
+      }
+    };
+
+    document.getElementById('fcReaderClose').addEventListener('click', () => {
+      document.getElementById('fcReader').style.display = 'none';
+      document.body.style.overflow = '';
+    });
+
+    document.getElementById('fcRefreshLib').addEventListener('click', loadLibrary);
+
+    // Click outside the reader modal to close
+    document.getElementById('fcReader').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('fcReader')) {
+        document.getElementById('fcReader').style.display = 'none';
+        document.body.style.overflow = '';
+      }
+    });
+
+    // -- Scrape --
+    document.getElementById('fcScrapeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.classList.remove('show');
+      const url = document.getElementById('fcScrapeUrl').value.trim();
+      if (!url) { errorEl.textContent = 'URL is required'; errorEl.classList.add('show'); return; }
+
+      const btn = document.getElementById('fcScrapeBtn');
+      fcSetLoading(btn, true);
+
+      const formats = Array.from(document.querySelectorAll('input[name="fcFormats"]:checked')).map(cb => cb.value);
+      const body = {
+        url,
+        formats,
+        onlyMainContent: document.getElementById('fcOnlyMain').checked,
+        onlyCleanContent: document.getElementById('fcCleanContent').checked,
+        mobile: document.getElementById('fcMobile').checked,
+        blockAds: document.getElementById('fcBlockAds').checked,
+        redactPII: document.getElementById('fcRedactPII').checked,
+        auto_save: document.getElementById('fcAutoSave').checked,
+        waitFor: parseInt(document.getElementById('fcWaitFor').value) || 0,
+        timeout: (parseInt(document.getElementById('fcTimeout').value) || 60) * 1000,
+        proxy: document.getElementById('fcProxy').value,
+        location_country: document.getElementById('fcCountry').value.trim() || null,
+        includeTags: document.getElementById('fcIncludeTags').value.trim() || null,
+        excludeTags: document.getElementById('fcExcludeTags').value.trim() || null,
+      };
+
+      try {
+        const r = await fetch('/firecrawl/scrape', {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+        });
+        if (!r.ok) throw new Error((await r.json()).error);
+        const d = await r.json();
+
+        document.getElementById('fcScrapeTitle').textContent = '✅ ' + (d.title || url);
+        document.getElementById('fcScrapeMeta').textContent =
+          (d.saved ? '💾 Saved to library' : 'Not saved') + ' · ' + (d.markdown ? d.markdown.length.toLocaleString() + ' chars' : '');
+        document.getElementById('fcScrapeMd').textContent = d.markdown || '(no markdown returned)';
+        document.getElementById('fcScrapeResult').style.display = 'block';
+      } catch (err) {
+        errorEl.textContent = err.message; errorEl.classList.add('show');
+      } finally {
+        fcSetLoading(btn, false);
+      }
+    });
+
+    // -- Search --
+    document.getElementById('fcSearchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.classList.remove('show');
+      const query = document.getElementById('fcSearchQuery').value.trim();
+      if (!query) { errorEl.textContent = 'Search query is required'; errorEl.classList.add('show'); return; }
+
+      const btn = document.getElementById('fcSearchBtn');
+      fcSetLoading(btn, true);
+
+      const sources = Array.from(document.querySelectorAll('input[name="fcSources"]:checked')).map(cb => cb.value);
+      const domains = document.getElementById('fcSearchDomains').value.trim();
+      const body = {
+        query,
+        limit: parseInt(document.getElementById('fcSearchLimit').value) || 5,
+        sources,
+        country: document.getElementById('fcSearchCountry').value.trim() || null,
+        tbs: document.getElementById('fcSearchTime').value || null,
+        includeDomains: domains ? domains.split(',').map(s => s.trim()).filter(Boolean) : null,
+        auto_scrape: document.getElementById('fcSearchScrape').checked,
+        auto_save: document.getElementById('fcSearchSave').checked,
+        onlyMainContent: true,
+      };
+
+      try {
+        const r = await fetch('/firecrawl/search', {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+        });
+        if (!r.ok) throw new Error((await r.json()).error);
+        const d = await r.json();
+
+        const list = document.getElementById('fcSearchList');
+        const results = d.results || [];
+        list.innerHTML = results.length === 0
+          ? '<p style="color:var(--text-muted)">No results found.</p>'
+          : results.map((item, i) => `
+            <div style="padding:0.5rem 0;border-bottom:1px solid var(--border)">
+              <a href="${escHtml(item.url)}" target="_blank" style="color:var(--accent);font-weight:600">${escHtml(item.title || item.url)}</a>
+              <p style="color:var(--text-muted);font-size:0.8rem;margin-top:0.2rem">${escHtml(item.description || '')}</p>
+              ${item.markdown ? `<span style="font-size:0.75rem;color:var(--success)">📥 Markdown scraped (${item.markdown.length.toLocaleString()} chars)</span>` : ''}
+            </div>
+          `).join('');
+
+        if (d.saved && d.saved.length > 0) {
+          list.innerHTML += '<p style="margin-top:0.5rem;color:var(--success)">💾 Saved ' + d.saved.length + ' article(s) to library</p>';
+        }
+
+        document.getElementById('fcSearchResults').style.display = 'block';
+      } catch (err) {
+        errorEl.textContent = err.message; errorEl.classList.add('show');
+      } finally {
+        fcSetLoading(btn, false);
+      }
+    });
+
+    // -- Map --
+    document.getElementById('fcMapForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.classList.remove('show');
+      const url = document.getElementById('fcMapUrl').value.trim();
+      if (!url) { errorEl.textContent = 'URL is required'; errorEl.classList.add('show'); return; }
+
+      const btn = document.getElementById('fcMapBtn');
+      fcSetLoading(btn, true);
+
+      const body = {
+        url,
+        search: document.getElementById('fcMapSearch').value.trim() || null,
+        sitemap: document.getElementById('fcMapSitemap').value,
+        includeSubdomains: document.getElementById('fcMapSubdomains').checked,
+        limit: parseInt(document.getElementById('fcMapLimit').value) || 100,
+      };
+
+      try {
+        const r = await fetch('/firecrawl/map', {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+        });
+        if (!r.ok) throw new Error((await r.json()).error);
+        const d = await r.json();
+
+        const list = document.getElementById('fcMapList');
+        const links = d.links || [];
+        if (links.length === 0) {
+          list.innerHTML = '<p style="color:var(--text-muted)">No URLs discovered.</p>';
+        } else {
+          list.innerHTML = '<p style="color:var(--text-muted);margin-bottom:0.5rem">' + links.length + ' URLs found</p>' +
+            links.map(l => `
+              <div style="padding:0.3rem 0;border-bottom:1px solid var(--border);font-size:0.85rem">
+                <span style="color:var(--accent)">🔗</span>
+                <a href="${escHtml(l)}" target="_blank" style="color:var(--text)">${escHtml(l)}</a>
+              </div>
+            `).join('');
+        }
+        document.getElementById('fcMapResults').style.display = 'block';
+      } catch (err) {
+        errorEl.textContent = err.message; errorEl.classList.add('show');
+      } finally {
+        fcSetLoading(btn, false);
       }
     });
   </script>

@@ -6,6 +6,12 @@ RUN apk add --no-cache python3 py3-pip py3-flask wget tar qpdf
 # Upgrade Flask
 RUN pip3 install --break-system-packages flask werkzeug
 
+# Install MarkItDown for document-to-markdown conversion
+RUN pip3 install --break-system-packages 'markitdown[all]'
+
+# Install requests for Firecrawl API calls
+RUN pip3 install --break-system-packages requests
+
 # pandoc/extra includes Eisvogel template + KOMA-Script
 # Verify or download if missing
 RUN mkdir -p /usr/local/share/pandoc/templates && \

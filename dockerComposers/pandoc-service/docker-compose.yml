@@ -8,12 +8,26 @@ services:
     volumes:
       - ./uploads:/app/uploads
       - ./outputs:/app/outputs
+      - ./firecrawl_saves:/app/firecrawl_saves
       - ./app.py:/app/app.py
       - ./templates:/app/templates
     environment:
       - FLASK_ENV=production
+      - FIRECRAWL_API_KEY=${FIRECRAWL_API_KEY:-}
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3333/"]
       interval: 30s
       timeout: 10s
       retries: 3
+
+  ladder:
+    image: ghcr.io/everywall/ladder:latest
+    container_name: ladder
+    restart: unless-stopped
+    environment:
+      - PORT=8080
+      - RULESET=https://raw.githubusercontent.com/everywall/ladder-rules/main/ruleset.yaml
+      - PREFORK=false
+      - DISABLE_FORM=true
+      - LOG_URLS=true
+    # No ports exposed — only accessed internally by pandoc service
