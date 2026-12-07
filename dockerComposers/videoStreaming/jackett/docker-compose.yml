@@ -11,8 +11,8 @@ services:
     volumes:
       - '/home/marcelo/docker/jackett/config:/config'
       - '/home/marcelo/Downloads:/downloads'
-    depends_on:
-      - flaresolverr
+    # No flaresolverr container on this host; the old depends_on broke `compose up`
+    # ("depends on undefined service") so it is gone. Add the service here if you ever deploy it.
     ports:
       - '9117:9117'
     restart: unless-stopped
