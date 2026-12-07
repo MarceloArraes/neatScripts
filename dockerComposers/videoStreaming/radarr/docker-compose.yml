@@ -1,3 +1,6 @@
+# Radarr is owned by this compose file. It previously ran as a Coolify-managed
+# service; that service no longer exists in Coolify and its container was orphaned,
+# so the container was recreated from here (same name, volumes and port).
 services:
   radarr:
     image: 'lscr.io/linuxserver/radarr:latest'
