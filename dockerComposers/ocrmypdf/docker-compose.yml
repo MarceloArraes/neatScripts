@@ -1,0 +1,19 @@
+# OCRmyPDF — one-shot CLI, NOT a daemon.
+# There is no port and no restart policy: the container runs one OCR job and exits.
+# Usage (from this directory):
+#   docker compose run --rm ocrmypdf input.pdf output.pdf
+# Files resolve inside /data (see volumes below).
+
+services:
+  ocrmypdf:
+    # Pinned: the upstream docs say the image is implementation detail and can
+    # change at minor releases. Alpine is the recommended variant.
+    image: jbarlow83/ocrmypdf-alpine:v17.15.1
+    # Runs as the host user so output PDFs in /data are owned by marcelo (uid 1000),
+    # matching the image's own 'app' user in a rootful Docker daemon.
+    user: "1000:1000"
+    environment:
+      - TZ=Australia/Adelaide
+    working_dir: /data
+    volumes:
+      - /home/marcelo/docker/ocrmypdf/data:/data
