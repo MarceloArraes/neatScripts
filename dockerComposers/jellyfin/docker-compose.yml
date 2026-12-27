@@ -1,6 +1,8 @@
 services:
   jellyfin:
-    image: jellyfin/jellyfin
+    # Pinned on purpose: 10.11 -> 12.x migrated the database irreversibly. Bump explicitly,
+    # never let a `compose pull` drag it across a major version on its own.
+    image: jellyfin/jellyfin:12.4
     container_name: jellyfin
     #network_mode: "host"
     ports:
@@ -20,6 +22,12 @@ services:
         target: /media2
         read_only: true
     restart: "unless-stopped"
+    # Intel QuickSync hardware transcoding: pass the iGPU through
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "993" # host render group
+      - "44"  # host video group
     # Optional - alternative address used for autodiscovery
     environment:
       - PUID=1000

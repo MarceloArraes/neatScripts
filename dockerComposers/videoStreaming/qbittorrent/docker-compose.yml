@@ -1,3 +1,6 @@
+# qBittorrent is owned by this compose file. It previously ran as a Coolify-managed
+# service (project qw8go84cgw0gk8gcs4g84c44) that no longer exists in Coolify, so the
+# container was orphaned. Recreated from here with the same name, volumes and ports.
 services:
   qbittorrent:
     image: 'lscr.io/linuxserver/qbittorrent:latest'
